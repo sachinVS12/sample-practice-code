@@ -106,19 +106,32 @@ const { disconnect } = require("mongoose");
 // console.log(prices);
 
 // a shoping app has a cart with a method that
-const cart = {
-  items: [100, 200, 300],
-  discount: 50,
-  regular() {
-    return this.items.reduce((sum, n) => sum + n, 0) - this.discount;
-  },
-  arrow: () => {
-    return typeof this.items;
-  },
-};
-console.log(cart.regular());
-console.log(cart.arrow());
-console.log(typeof hoisted);
-console.log(typeof notHoisted);
-var hoisted = 10;
-var notHoisted = 20;
+// const cart = {
+//   items: [100, 200, 300],
+//   discount: 50,
+//   regular() {
+//     return this.items.reduce((sum, n) => sum + n, 0) - this.discount;
+//   },
+//   arrow: () => {
+//     return typeof this.items;
+//   },
+// };
+// console.log(cart.regular());
+// console.log(cart.arrow());
+// console.log(typeof hoisted);
+// console.log(typeof notHoisted);
+// var hoisted = 10;
+// var notHoisted = 20;
+
+// 7. find the some of number
+let num = 106;
+function sumofNum(num) {
+  let sumnum = 0;
+  while (num) {
+    let tmp = num % 10;
+    sumnum += tmp;
+    num = parseInt(num / 10);
+  }
+  return sumnum;
+}
+console.log(sumofNum(num));
