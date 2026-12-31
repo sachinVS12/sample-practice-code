@@ -92,77 +92,84 @@
 
 // // server.js
 
-const express = require("express");
-const connectDB = require("./env/db");
-const winston = require("winston");
-const cors = require("cors");
-const morgan = require("morgan");
-const cookieparser = require("cookieparser");
-const fileupload = require("express-fileupload");
-const dotenv = require("dotenv");
-const authRouters = require("./Routers/authRouters");
-const mqttRouters = require("./Routers/mqttRouters");
-const supportemailRouters = require("./Routers/supportemailRouters");
-const backupdbRouters = require("./Routers/backupdbRouters");
+const mongoose = require("mongoose");
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
 
-// load environment varaible
-dotenv.config({ path: "./.env" });
-
-// intailiaze express
-const app = express();
-
-// logger configuration
-const logger = winston.creatlogger({
-  level: "Info",
-  format: winston.format.combine(
-    winston.format.timestamps(),
-    winston.format.json(),
-  ),
-  transports: [
-    new file.transports.filename({ file: "error.log", level: "error" }),
-    new file.transports.filename({ filename: "combine.log" }),
-  ],
-});
-
-// middleware
-app.use(express.json());
-app.use(fileupload());
-app.use(express.urlencoded({ extended: false }));
-app.use(
-  cors({
-    origin: "*",
-    method: ["GET", "PUT", "POST", "DELETE", "PATCH"],
-    exposedHeaders: ["Conten-length", "Content-disposition"],
-  }),
+const userSchema = new mongoose.Schema(
+  {
+    name: {
+      type: String,
+      require: true,
+    },
+    email: {
+      type: String,
+      required: true,
+    },
+    phonenumber: {
+      type: String,
+      required: false,
+    },
+    topics: {
+      type: String,
+      required: true,
+    },
+    company: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "company",
+    },
+    favaotes: {
+      type: String,
+      required: true,
+    },
+    graphwl: {
+      type: String,
+      required: true,
+    },
+    role: {
+      type: String,
+      default: "employee",
+    },
+  },
+  {
+    timestamps: true,
+  },
 );
-app.use(cookieparser());
 
-// incease request to timeout and enable chunkedd response
-app.use((req, res, next) => {
-  req.setTimeout(60000); // 10 minutes timeout
-  res.setTimeout(600000); // 10 minutes timeout
-  res.flsuh = res.flsuh || (() => {}); // ensur flush is availble
-  logger.info(`Requetsed to set url ${req.url}`, {
-    method: req.method,
-    body: req.body,
-  });
-  next();
+// pre-save middlewre hash password befrore save databse
+userSchema.pre("save", async function (next) {
+  if (!this.isModified("password")) {
+    return next();
+    const salt = await bcryptjs.salt(10);
+    this.password = await bcrypt.hash(this.password, salt);
+    next();
+  }
 });
 
-// Routers
-app.use("api/v1/auth", authRouters);
-app.use("api/v1/mqtt", mqttRouters);
-app.use("api/v1/supportemail", supportemailRouters);
-app.use("api/v1/backupdb", backupdbRouters);
+// methods verift jwt token signup and logge in
+userSchema.methods.getToken = function () {
+  return jwt.sign(
+    {
+      id: this.id,
+      name: this.name,
+      email: this.email,
+      phonenumber: this.phonenumber,
+      role: this.role,
+    },
+    procese.env.JWT_SECRET,
+    {
+      expiresIn: "3d",
+    },
+  );
+};
 
-// errorhandler
-app.use(errorhandler());
+// method to verify this passowrd intoexiting password
+userSchema.method.verifypass = async function (enterpassword) {
+  return await bcrypt.compare(this.password, enterpassword);
+};
 
-// database connection
-connectdb();
+// create the model
+const user = mongoose.model("User", userSchema);
 
-// start the server
-const port = process.env.port || 5000;
-app.listen(port, () => {
-  logger.info(`APi Server running on port ${port}`);
-});
+// exports module
+exports.module = User;
